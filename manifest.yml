@@ -1,0 +1,223 @@
+# AnalyzerCheck — Forge manifest (Codegeist 2026, Apps for Specialized Industries).
+# Checked against the official Forge docs (manifest-reference + the
+# rovo:agent, rovo-action and rovo:mcp module pages, 2026-12-06):
+#   - `function:` is a key UNDER `modules:` — NOT a top-level key.
+#   - Action inputs are per-input objects: title / type / required /
+#     description (actionVerb is mandatory: GET or CREATE).
+#   - rovo:mcp has key / name (max 30 chars) / tools (action keys).
+#   - `storage:app` scope is REQUIRED for the Storage API.
+#   - Confluence v2 needs granular scopes: read:space, read:page,
+#     write:page (classic scopes cover v1 only, and this app has no v1 call).
+#   - NO external fetch allowlist entry: Forge egress hosts are static,
+#     and the AIMS host is admin-configured (Layer 2, optional). The admin
+#     adds their own AIMS host to permissions.external.fetch.backend and
+#     redeploys — see AIMS-CONNECTOR.md. No localhost is ever listed:
+#     Forge Cloud cannot reach localhost anyway.
+#   - NO Forge LLM anywhere (free quota is 0 — it bills). Scoring is
+#     deterministic rules in src/scoring.js.
+#   - Rovo works only on paid Jira/Confluence. The dashboard, issue panel
+#     and admin page work fully WITHOUT Rovo, so judges on a free site
+#     can verify everything. The Rovo agent + actions + MCP are present
+#     in the manifest for the Best Agents / Best MCP bonuses.
+# Verify on T's Windows PC with `forge lint` before deploy — it is the
+# final authority; the local test suite (test/manifest.test.js) only
+# guards the structural rules above.
+modules:
+  # Project page: fleet readiness dashboard (score, breakdown, worst-first list)
+  jira:projectPage:
+    - key: analyzercheck-project-page
+      resource: main
+      resolver:
+        function: main
+      title: AnalyzerCheck — Instrument Readiness
+  # Issue panel: does this Jira issue block its instrument?
+  jira:issuePanel:
+    - key: analyzercheck-issue-panel
+      resource: main
+      resolver:
+        function: main
+      viewportSize: medium
+      title: AnalyzerCheck
+      icon: static/icon.svg
+  # Admin page (Jira admins only): instruments, demo mode, AIMS connection
+  jira:adminPage:
+    - key: analyzercheck-admin-page
+      resource: main
+      resolver:
+        function: main
+      title: AnalyzerCheck Settings
+  # Rovo agent: answers calibration / maintenance questions from live data.
+  rovo:agent:
+    - key: analyzercheck-advisor
+      name: AnalyzerCheck Advisor
+      description: Answers which analytical instruments are due for calibration or maintenance, which are not ready, and what work orders are open — from live instrument data.
+      prompt: >
+        You are AnalyzerCheck Advisor, an assistant for instrument
+        engineers who maintain online analytical instruments (gas
+        chromatographs, infrared analyzers, oxygen, H2S, TOC, NOx and
+        moisture analyzers) in a petrochemical plant.
+        You answer ONLY from the actions below — never invent an
+        instrument, a date, a score or a work order. Every answer must
+        state which data source it came from: "AIMS connected" or
+        "Demo / Jira only".
+        Use list-due-calibration for "what is due soon", check-instrument
+        for one instrument by ID, list-overdue for what is already late,
+        list-open-work-orders for open faults and work orders.
+        For create-work-order: FIRST show the user the draft (instrument,
+        title, type, priority) and ask them to confirm. Call the action
+        with confirm=true ONLY after the user says yes in this chat.
+        Never create a work order silently, and never claim one was
+        created when the action returned needsConfirmation.
+      conversationStarters:
+        - Which instruments are due for calibration in the next 30 days?
+        - Is GC-01 ready?
+        - What is overdue right now?
+        - What work orders are open?
+      actions:
+        - list-due-calibration
+        - check-instrument
+        - list-overdue
+        - list-open-work-orders
+        - create-work-order
+  # MCP: the same five actions as tools (Best MCP bonus).
+  rovo:mcp:
+    - key: analyzercheck-mcp
+      name: AnalyzerCheck MCP
+      tools:
+        - list-due-calibration
+        - check-instrument
+        - list-overdue
+        - list-open-work-orders
+        - create-work-order
+  # Rovo actions (5): four read-only, one create (confirmation-gated).
+  action:
+    - key: list-due-calibration
+      name: List instruments due for calibration
+      function: rovoDue
+      actionVerb: GET
+      description: >
+        Lists analytical instruments whose calibration is due within the
+        given number of days, worst first, with score and verdict.
+      inputs:
+        days:
+          title: Days
+          type: integer
+          required: false
+          description: Due within this many days (default 30, overdue included).
+    - key: check-instrument
+      name: Check one instrument
+      function: rovoCheck
+      actionVerb: GET
+      description: >
+        Returns the readiness score, verdict and reasons for one
+        instrument by its ID, for example GC-01.
+      inputs:
+        instrumentId:
+          title: Instrument ID
+          type: string
+          required: true
+          description: The instrument ID, for example GC-01.
+    - key: list-overdue
+      name: List overdue instruments
+      function: rovoOverdue
+      actionVerb: GET
+      description: >
+        Lists instruments whose calibration is overdue or that have a
+        hard block (overdue calibration or open critical fault).
+      inputs:
+        includeCaution:
+          title: Include CAUTION
+          type: boolean
+          required: false
+          description: Also include CAUTION instruments, not only NOT READY ones (default false).
+    - key: list-open-work-orders
+      name: List open work orders
+      function: rovoWorkOrders
+      actionVerb: GET
+      description: >
+        Lists open faults and work orders across the fleet, critical first.
+      inputs:
+        severity:
+          title: Severity
+          type: string
+          required: false
+          description: 'Filter by severity: critical, major, minor, or leave empty for all.'
+    - key: create-work-order
+      name: Create a work order
+      function: rovoCreate
+      actionVerb: CREATE
+      description: >
+        Creates a Jira work-order issue for one instrument (and mirrors it
+        to AIMS when AIMS mode is on). Only call with confirm=true after
+        the user has confirmed the draft in chat; without confirm it only
+        returns the draft and asks for confirmation.
+      inputs:
+        instrumentId:
+          title: Instrument ID
+          type: string
+          required: true
+          description: The instrument ID, for example GC-01.
+        title:
+          title: Title
+          type: string
+          required: false
+          description: 'Work order title. Defaults to "Maintenance: <ID> <name>".'
+        orderType:
+          title: Order type
+          type: string
+          required: false
+          description: repair, calibration, inspection or replacement (default repair).
+        priority:
+          title: Priority
+          type: string
+          required: false
+          description: low, medium, high or urgent (default medium).
+        confirm:
+          title: Confirm
+          type: boolean
+          required: true
+          description: true only after the user confirmed the draft in chat.
+  # Function declarations live under `modules:` (per the Function module doc).
+  function:
+    - key: main
+      handler: index.handler
+    - key: rovoDue
+      handler: index.listDueCalibration
+    - key: rovoCheck
+      handler: index.checkInstrumentAction
+    - key: rovoOverdue
+      handler: index.listOverdueAction
+    - key: rovoWorkOrders
+      handler: index.listOpenWorkOrdersAction
+    - key: rovoCreate
+      handler: index.createWorkOrderAction
+resources:
+  # Built by Vite (`npm run build:ui`) — run before every `forge deploy`.
+  - key: main
+    path: static/ui/build
+app:
+  runtime:
+    name: nodejs22.x
+  # Placeholder id: `forge register` replaces it on T's machine.
+  # NEVER reuse ShipCheck's app id here — this is a different app.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  description: >
+    Instrument calibration and maintenance readiness for online
+    analytical instruments: a rule-based fleet score from calibration,
+    maintenance, spares and open faults, a worst-first instrument list,
+    Jira work orders for taking the job, and a Rovo agent that answers
+    from live data. Optional AIMS backend (see AIMS-CONNECTOR.md):
+    C++ 2.0.0-c is the preferred real backend, Python 1.0.14 the proven
+    fallback; the competition version needs no external server and costs $0.
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:space:confluence
+    - read:page:confluence
+    - write:page:confluence
+    - storage:app
+  content:
+    styles:
+      - 'unsafe-inline'

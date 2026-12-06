@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "@forge/api": "^5.0.0",
+    "@forge/bridge": "^5.0.0",
+    "@forge/resolver": "^1.0.0"
+  },
+  "description": "AnalyzerCheck \u2014 instrument calibration and maintenance readiness for online analytical instruments (Codegeist 2026 entry)",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "name": "analyzercheck",
+  "private": true,
+  "scripts": {
+    "build:ui": "npm --prefix static/ui install && npm --prefix static/ui run build",
+    "test": "node --test test/scoring.test.js test/demo-seed.test.js test/store.test.js test/sources.test.js test/rovo.test.js test/confluence.test.js test/manifest.test.js test/index-smoke.test.js"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AnalyzerCheck — Instrument Readiness</title>
+  <style>
+    :root { --bg:#F5F5F7; --card:#fff; --ink:#1d1d1f; --muted:#6e6e73;
+      --blue:#007AFF; --green:#34C759; --amber:#FF9F0A; --red:#FF3B30;
+      --track:#E9E9EE; --border:rgba(0,0,0,.08); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink);
+      font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    main { max-width:880px; margin:0 auto; padding:24px; }
+    h1 { font-size:24px; margin:0 0 4px; }
+    h2 { font-size:18px; margin:0 0 8px; }
+    p.sub { color:var(--muted); margin:0 0 20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px;
+      padding:20px; margin-bottom:16px;
+      box-shadow:0 1px 3px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.04); }
+    .score { display:flex; align-items:center; gap:20px; }
+    .ring { width:96px; height:96px; border-radius:50%; display:grid; flex:none;
+      place-items:center; font-size:28px; font-weight:700; color:#fff; }
+    .verdict { font-size:20px; font-weight:700; }
+    .verdict.READY { color:var(--green); } .verdict.CAUTION { color:var(--amber); }
+    .verdict.NOTREADY { color:var(--red); }
+    .badge { display:inline-block; border-radius:999px; padding:4px 12px;
+      font-size:14px; font-weight:600; }
+    .badge.READY { background:#E7F9EC; color:#1F7A33; }
+    .badge.CAUTION { background:#FFF4E0; color:#8A5A00; }
+    .badge.NOTREADY { background:#FDECEA; color:#B3261E; }
+    .badge.demo { background:#EAF2FF; color:#0057D9; }
+    .badge.aims { background:#E7F9EC; color:#1F7A33; }
+    ul { margin:8px 0 0; padding-left:20px; }
+    li { margin:4px 0; }
+    button { background:var(--blue); color:#fff; border:0; border-radius:12px;
+      padding:10px 18px; font-size:15px; cursor:pointer; }
+    button.secondary { background:var(--track); color:var(--ink); }
+    button.danger { background:#FDECEA; color:#B3261E; }
+    button:disabled { opacity:.5; cursor:default; }
+    input, select { font-size:15px; padding:8px 10px; border:1px solid var(--border);
+      border-radius:10px; background:#fff; }
+    label { font-size:15px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .pill { display:inline-block; border-radius:999px; padding:2px 10px;
+      font-size:13px; background:var(--bg); }
+    .barRow { display:grid; grid-template-columns:130px 1fr 64px; gap:12px;
+      align-items:center; margin:8px 0; font-size:15px; }
+    .bar { height:10px; background:var(--track); border-radius:999px; overflow:hidden; }
+    .bar > div { height:100%; border-radius:999px; background:var(--blue); }
+    .barRow.zero .bar > div { background:var(--red); }
+    .skeleton { height:16px; border-radius:8px; background:var(--track);
+      margin:10px 0; animation:pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.5; } }
+    .errorBox { border:1px solid #F5C6C2; background:#FDECEA; color:#B3261E; }
+    .emptyBox { border:1px dashed var(--border); text-align:center;
+      padding:32px 20px; color:var(--muted); }
+    .field { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+    .field > span { font-size:15px; font-weight:600; }
+    .hint { font-size:14px; color:var(--muted); }
+    .hidden { display:none; }
+    table { width:100%; border-collapse:collapse; font-size:15px; }
+    th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--muted); font-weight:600; }
+    details { margin-top:12px; }
+    summary { cursor:pointer; font-weight:600; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>AnalyzerCheck — Instrument Readiness</h1>
+  <p class="sub">Rule-based readiness for online analytical instruments: calibration, maintenance, spares and open faults. No AI touches the score.</p>
+
+  <!-- Dashboard: jira.projectPage -->
+  <section id="dashboardView">
+    <div class="card">
+      <div class="row">
+        <label>Due within <input id="dueDays" type="number" min="1" max="90" value="30" size="4"> days</label>
+        <button id="refresh">Check fleet</button>
+        <button id="publishReport" class="secondary">Publish report to Confluence</button>
+        <span id="publishStatus" class="pill"></span>
+      </div>
+    </div>
+
+    <div class="card hidden" id="sourceBanner">
+      <span id="sourceBadge" class="badge demo">Demo data</span>
+      <p id="sourceText" style="margin:12px 0 0"></p>
+    </div>
+
+    <div class="card hidden" id="loading" aria-live="polite">
+      <div class="skeleton" style="width:60%"></div>
+      <div class="skeleton" style="width:85%"></div>
+      <div class="skeleton" style="width:40%"></div>
+      <p>Checking fleet readiness…</p>
+    </div>
+
+    <div class="card errorBox hidden" id="error">
+      <h2>Something went wrong</h2>
+      <p id="errorMessage"></p>
+      <button id="retry" class="secondary">Try again</button>
+      <button id="useDemo" class="secondary">Use demo data instead</button>
+    </div>
+
+    <div class="card hidden" id="scoreCard">
+      <div class="score">
+        <div class="ring" id="ring">–</div>
+        <div>
+          <div class="verdict" id="verdict">–</div>
+          <div id="counts" class="sub"></div>
+        </div>
+      </div>
+      <div id="bars" style="margin-top:16px"></div>
+      <p id="fleetWarnings" class="hint"></p>
+    </div>
+
+    <div class="card hidden" id="fleetCard">
+      <h2>Instruments — worst first</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Instrument</th><th>Score</th><th>Verdict</th><th>Calibration in</th><th>Why</th></tr></thead>
+        <tbody id="fleetRows"></tbody>
+      </table>
+    </div>
+
+    <div class="card hidden" id="dueCard">
+      <h2>Due for calibration soon</h2>
+      <ul id="dueList"></ul>
+      <div class="row" style="margin-top:12px">
+        <label>Instrument <input id="woInstrument" size="8" placeholder="GC-01"></label>
+        <label>Title <input id="woTitle" size="30" placeholder="Calibration: GC-01"></label>
+        <button id="createWo">Create work order</button>
+        <span id="woStatus" class="pill"></span>
+      </div>
+      <p class="hint">Creates a Jira issue in the order project (and mirrors it to AIMS when AIMS mode is on). Clicking the button is the confirmation — nothing is created until you click.</p>
+    </div>
+  </section>
+
+  <!-- Issue panel: jira.issuePanel -->
+  <section id="issueView" class="hidden">
+    <div class="card">
+      <div class="row">
+        <label>Issue <input id="issueKey" size="12" placeholder="ANALYZER-1"></label>
+        <button id="checkIssue">Check issue</button>
+      </div>
+    </div>
+    <div class="card hidden" id="issueLoading" aria-live="polite">
+      <div class="skeleton" style="width:55%"></div><div class="skeleton" style="width:75%"></div>
+      <p>Loading issue context…</p>
+    </div>
+    <div class="card errorBox hidden" id="issueError">
+      <h2>Something went wrong</h2><p id="issueErrorMessage"></p>
+      <button id="issueRetry" class="secondary">Try again</button>
+    </div>
+    <div class="card hidden" id="issueCard">
+      <h2 id="issueTitle">–</h2>
+      <p><span class="badge" id="issueBadge">–</span> <span id="issueMeta"></span></p>
+      <p id="issueMessage"></p>
+      <p id="issueReasons" class="hint"></p>
+      <div class="row">
+        <button id="syncIssue" class="secondary">Sync status to AIMS</button>
+        <span id="syncStatus" class="pill"></span>
+      </div>
+      <p class="hint">Sync sends Jira Done to AIMS as work-order complete, and other status changes as a status update. It does nothing when no AIMS work order is mapped to this issue.</p>
+    </div>
+  </section>
+
+  <!-- Admin page: jira.adminPage -->
+  <section id="adminView" class="hidden">
+    <div class="card">
+      <h2>AnalyzerCheck Settings</h2>
+      <p class="sub">Settings are stored in Forge Storage. The AIMS token is stored separately in the encrypted secret store and is never shown back after saving.</p>
+      <div class="field">
+        <label><input type="checkbox" id="demoMode"> Demo mode — show the built-in 8-instrument sample fleet when no instruments are stored</label>
+      </div>
+      <div class="field">
+        <span>Jira order project (Jira takes the orders)</span>
+        <input id="jiraProjectKey" placeholder="ANALYZER" size="12">
+        <span class="hint">Work orders are created as Jira issues in this project. Leave empty if you only want the dashboard.</span>
+      </div>
+      <div class="field">
+        <span>Confluence space for the fleet report</span>
+        <input id="confluenceSpaceKey" placeholder="TEAM" size="12">
+        <span class="hint">Optional. "Publish report to Confluence" on the dashboard writes here.</span>
+      </div>
+      <div class="field">
+        <span>AIMS calibration interval (days)</span>
+        <input id="aimsInterval" type="number" min="1" max="365" value="90" size="6">
+        <span class="hint">AIMS reports the next calibration due date, not an interval. This interval is only used to derive the last calibration date for scoring. Default 90.</span>
+      </div>
+      <div class="row">
+        <button id="saveSettings">Save settings</button>
+        <span id="settingsStatus" class="pill"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>AIMS connection (optional — Layer 2)</h2>
+      <p class="sub">Off by default. The competition version needs no AIMS at all. Turn it on only when your AIMS 1.0.14 is reachable from the internet over HTTPS — AIMS on localhost cannot be reached from Forge Cloud.</p>
+      <div class="field">
+        <label><input type="checkbox" id="aimsEnabled"> AIMS connected — use AIMS as the source of truth</label>
+      </div>
+      <div class="field">
+        <span>AIMS backend</span>
+        <select id="aimsBackend">
+          <option value="python">Python 1.0.14 (FastAPI, port 8000) — proven</option>
+          <option value="cpp">C++ 2.0.0-c (Drogon, port 18080) — preferred for the real product, pre-release</option>
+        </select>
+        <span class="hint">C++ 2.0.0-c is THE preferred backend for real use (native C++, faster and more stable on the plant floor). It is pre-release: the installer is still blocked and it is not yet verified on a real Windows machine — that is a packaging step still to do. Python 1.0.14 is the proven fallback. Both use the same /api/v1 paths; only /health is verified identical. See AIMS-CONNECTOR.md.</span>
+      </div>
+      <div class="field">
+        <span>AIMS base URL (HTTPS, no trailing slash)</span>
+        <input id="aimsBaseUrl" placeholder="https://aims.example.com" size="40">
+        <span class="hint">Never localhost. The host must also be added to the manifest external-fetch allowlist before redeploy — see AIMS-CONNECTOR.md.</span>
+      </div>
+      <div class="field">
+        <span>AIMS API token (Bearer JWT from AIMS login)</span>
+        <input type="password" id="aimsToken" placeholder="Paste the token from POST /api/v1/auth/login" autocomplete="off">
+        <span class="hint" id="aimsTokenHint">Stored encrypted. Leave blank to keep the saved token.</span>
+        <div class="row">
+          <button id="saveAimsToken" class="secondary">Save token</button>
+          <button id="removeAimsToken" class="secondary">Remove token</button>
+          <button id="testAims" class="secondary">Test connection</button>
+          <span id="aimsStatus" class="pill"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Instruments</h2>
+      <p class="sub">Add or edit one instrument. Leave the list empty to use the built-in demo fleet.</p>
+      <div class="row">
+        <label>ID <input id="instId" placeholder="GC-09" size="8"></label>
+        <label>Name <input id="instName" placeholder="Process Gas Chromatograph" size="28"></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label>Type <input id="instType" placeholder="Gas Chromatograph" size="20"></label>
+        <label>Site <input id="instSite" placeholder="Ethylene Plant — Unit 1" size="24"></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label>Last calibration <input id="instLastCal" type="date"></label>
+        <label>Interval (days) <input id="instInterval" type="number" value="90" size="5"></label>
+        <label>Last maintenance <input id="instLastMaint" type="date"></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label>Spares
+          <select id="instSpares"><option value="ok">In stock</option><option value="low">Low</option><option value="missing">Missing</option></select>
+        </label>
+        <label><input type="checkbox" id="instSop" checked> SOP on file</label>
+        <button id="saveInstrument" class="secondary">Save instrument</button>
+        <span id="instStatus" class="pill"></span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="resetDemo" class="danger">Reset to demo fleet</button>
+        <span class="hint">Deletes stored instruments and Jira–AIMS mappings.</span>
+      </div>
+      <div id="instList" style="margin-top:12px"></div>
+    </div>
+  </section>
+</main>
+<script type="module" src="/src/app.js"></script>
+</body>
+</html>

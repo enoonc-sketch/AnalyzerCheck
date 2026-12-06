@@ -1,0 +1,1 @@
+{"dependencies":{"@forge/bridge":"^5.0.0"},"devDependencies":{"vite":"^7.0.0"},"name":"analyzercheck-ui","private":true,"scripts":{"build":"vite build"},"type":"module","version":"0.1.0"}
