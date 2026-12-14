@@ -32,5 +32,4 @@ else.
 
 ## Contact
 
-Questions: enoonc@gmail.com
-Vendor: JEE LOOUD
+Questions: please open an issue in the project repository.

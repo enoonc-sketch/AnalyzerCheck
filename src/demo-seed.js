@@ -1,8 +1,7 @@
 // Demo fleet — PURE logic, no Forge calls, no network.
 // What a judge sees on a fresh site with zero configuration: 8 realistic
-// online analytical instruments from a petrochemical plant (gas
-// chromatographs, infrared, oxygen, H2S, TOC, NOx, moisture analysers —
-// the instruments T maintains in his day job). Dates are stored as
+// online analytical instruments (gas chromatographs, infrared,
+// oxygen, H2S, TOC, NOx, moisture analysers). Dates are stored as
 // OFFSETS in days from "today" and materialised at load time, so the
 // demo always shows the same mix — 2 overdue, 2 due soon, 4 healthy —
 // no matter when the judge installs it. A fixed-date demo would go stale
