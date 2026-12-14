@@ -13,7 +13,7 @@ const base = (over = {}) => ({
   id: 'GC-01',
   name: 'Process Gas Chromatograph',
   type: 'Gas Chromatograph',
-  site: 'Ethylene Plant — Unit 1',
+  site: 'Demo Area 1',
   lastCalibration: '2026-11-01', // +90d -> 2027-01-30, 55 days out
   calibrationIntervalDays: 90,
   lastMaintenance: '2026-11-01', // +180d -> 2027-04-30

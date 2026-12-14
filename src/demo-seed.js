@@ -23,7 +23,7 @@ import { addDays, formatDate } from './scoring.js';
 const DEMO_DEFS = [
   {
     id: 'GC-01', name: 'Process Gas Chromatograph', type: 'Gas Chromatograph',
-    site: 'Ethylene Plant — Unit 1', model: 'Siemens Maxum II',
+    site: 'Demo Area 1', model: 'Demo Model A',
     lastCalibrationDaysAgo: 95, calibrationIntervalDays: 90,
     lastMaintenanceDaysAgo: 200, maintenanceIntervalDays: 180,
     spares: 'low', sopPresent: true,
@@ -34,7 +34,7 @@ const DEMO_DEFS = [
   },
   {
     id: 'IR-02', name: 'Infrared Analyzer (CO / CO2)', type: 'Infrared Analyzer',
-    site: 'Ethylene Plant — Unit 1', model: 'ABB AO2000',
+    site: 'Demo Area 1', model: 'Demo Model B',
     lastCalibrationDaysAgo: 182, calibrationIntervalDays: 180,
     lastMaintenanceDaysAgo: 100, maintenanceIntervalDays: 180,
     spares: 'ok', sopPresent: true,
@@ -42,7 +42,7 @@ const DEMO_DEFS = [
   },
   {
     id: 'GC-03', name: 'Process Gas Chromatograph', type: 'Gas Chromatograph',
-    site: 'Polyethylene Plant — Unit 2', model: 'Yokogawa GC8000',
+    site: 'Demo Area 2', model: 'Demo Model C',
     lastCalibrationDaysAgo: 84, calibrationIntervalDays: 90,
     lastMaintenanceDaysAgo: 60, maintenanceIntervalDays: 180,
     spares: 'low', sopPresent: true,
@@ -52,7 +52,7 @@ const DEMO_DEFS = [
   },
   {
     id: 'O2-04', name: 'Zirconia Oxygen Analyzer', type: 'Oxygen Analyzer',
-    site: 'Furnace — F-101', model: 'Yokogawa ZR22',
+    site: 'Demo Area 3', model: 'Demo Model D',
     lastCalibrationDaysAgo: 30, calibrationIntervalDays: 90,
     lastMaintenanceDaysAgo: 171, maintenanceIntervalDays: 180,
     spares: 'ok', sopPresent: true,
@@ -62,7 +62,7 @@ const DEMO_DEFS = [
   },
   {
     id: 'H2S-05', name: 'Hydrogen Sulfide Analyzer', type: 'H2S Analyzer',
-    site: 'Sulfur Recovery Unit', model: 'ABB AO2000 (H2S)',
+    site: 'Demo Area 4', model: 'Demo Model B (H2S)',
     lastCalibrationDaysAgo: 45, calibrationIntervalDays: 90,
     lastMaintenanceDaysAgo: 40, maintenanceIntervalDays: 180,
     spares: 'ok', sopPresent: true,
@@ -70,7 +70,7 @@ const DEMO_DEFS = [
   },
   {
     id: 'TOC-06', name: 'Total Organic Carbon Analyzer', type: 'TOC Analyzer',
-    site: 'Wastewater Treatment', model: 'Shimadzu TOC-L',
+    site: 'Demo Area 5', model: 'Demo Model E',
     lastCalibrationDaysAgo: 20, calibrationIntervalDays: 90,
     lastMaintenanceDaysAgo: 30, maintenanceIntervalDays: 180,
     spares: 'ok', sopPresent: true,
@@ -78,7 +78,7 @@ const DEMO_DEFS = [
   },
   {
     id: 'NOX-07', name: 'NOx Analyzer (Chemiluminescence)', type: 'NOx Analyzer',
-    site: 'CEMS — Stack 3', model: 'Thermo 42i',
+    site: 'Demo Area 6', model: 'Demo Model F',
     lastCalibrationDaysAgo: 10, calibrationIntervalDays: 90,
     lastMaintenanceDaysAgo: 25, maintenanceIntervalDays: 180,
     spares: 'low', sopPresent: true,
@@ -86,7 +86,7 @@ const DEMO_DEFS = [
   },
   {
     id: 'MOIST-08', name: 'Moisture Analyzer (Al2O3)', type: 'Moisture Analyzer',
-    site: 'Ethylene Plant — Dryer Outlet', model: 'GE Moisture.IQ',
+    site: 'Demo Area 7', model: 'Demo Model G',
     lastCalibrationDaysAgo: 5, calibrationIntervalDays: 180,
     lastMaintenanceDaysAgo: 15, maintenanceIntervalDays: 180,
     spares: 'ok', sopPresent: true,
